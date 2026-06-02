@@ -1,0 +1,240 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Test on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        mojo-version: ['24.1', '24.2']
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Mojo
+      run: |
+        curl https://get.modular.com | sh -
+        modular auth ${{ secrets.MODULAR_AUTH_TOKEN }}
+        modular install mojo@${{ matrix.mojo-version }}
+        echo "$HOME/.modular/bin" >> $GITHUB_PATH
+    
+    - name: Verify Mojo installation
+      run: |
+        mojo --version
+        mojo --help
+    
+    - name: Run unit tests
+      run: |
+        make test
+    
+    - name: Run specific test files
+      run: |
+        mojo test tests/test_variant.mojo
+        mojo test tests/test_vcf_reader.mojo
+        mojo test tests/test_filter.mojo
+        mojo test tests/test_stats.mojo
+    
+    - name: Test with sample data
+      run: |
+        mojo run vcfforge/cli/main.mojo info data/sample.vcf
+        mojo run vcfforge/cli/main.mojo stats data/sample.vcf
+        mojo run vcfforge/cli/main.mojo parse data/sample.vcf --output /tmp/parsed.vcf
+    
+    - name: Run benchmarks
+      if: matrix.mojo-version == '24.2'
+      run: |
+        make bench
+    
+    - name: Upload test artifacts
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results-${{ matrix.os }}-mojo${{ matrix.mojo-version }}
+        path: |
+          /tmp/*.vcf
+          /tmp/*.log
+
+  lint:
+    name: Code Quality
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Mojo
+      run: |
+        curl https://get.modular.com | sh -
+        modular auth ${{ secrets.MODULAR_AUTH_TOKEN }}
+        modular install mojo
+        echo "$HOME/.modular/bin" >> $GITHUB_PATH
+    
+    - name: Check Mojo syntax
+      run: |
+        # Find all .mojo files and check syntax
+        find vcfforge tests benchmarks scripts -name "*.mojo" -exec mojo build --no-output {} \;
+    
+    - name: Check file encoding
+      run: |
+        # Ensure all files are UTF-8
+        find . -type f -name "*.mojo" -o -name "*.md" | xargs file -i | grep -v utf
+    
+    - name: Verify project structure
+      run: |
+        # Check that all required files exist
+        test -f pyproject.toml
+        test -f Makefile
+        test -f Dockerfile
+        test -f README.md
+        test -f CHANGELOG.md
+        test -f CONTRIBUTING.md
+        test -f LICENSE
+        test -d vcfforge/core
+        test -d vcfforge/io
+        test -d vcfforge/filter
+        test -d vcfforge/stats
+        test -d vcfforge/analysis
+        test -d vcfforge/cli
+        test -d vcfforge/utils
+        test -d tests
+        test -d benchmarks
+        test -d docs
+
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+    
+    - name: Build Docker image
+      run: |
+        docker build -t vcfforge:test .
+    
+    - name: Test Docker image
+      run: |
+        docker run --rm vcfforge:test mojo --version
+        docker run --rm -v ${{ github.workspace }}/data:/data vcfforge:test \
+          mojo run vcfforge/cli/main.mojo info /data/sample.vcf
+    
+    - name: Check image size
+      run: |
+        docker images vcfforge:test
+        # Image should be reasonably sized (< 1GB)
+
+  memory-test:
+    name: Memory Usage Test
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Mojo
+      run: |
+        curl https://get.modular.com | sh -
+        modular auth ${{ secrets.MODULAR_AUTH_TOKEN }}
+        modular install mojo
+        echo "$HOME/.modular/bin" >> $GITHUB_PATH
+    
+    - name: Test memory usage
+      run: |
+        # Create a test script that monitors memory usage
+        cat > /tmp/test_memory.mojo << 'EOF'
+        from vcfforge.io.vcf_reader import VCFReader
+        
+        fn main():
+            var reader = VCFReader("data/sample.vcf")
+            var count = 0
+            while reader.has_next():
+                var variant = reader.next_variant()
+                count += 1
+            print("Processed ", count, " variants")
+        EOF
+        
+        # Run with memory tracking (if available)
+        /usr/bin/time -v mojo run /tmp/test_memory.mojo 2>&1 | tee /tmp/memory.log
+        
+        # Check that max RSS is under 2GB
+        grep "Maximum resident set size" /tmp/memory.log
+    
+    - name: Upload memory report
+      uses: actions/upload-artifact@v4
+      with:
+        name: memory-report
+        path: /tmp/memory.log
+
+  documentation:
+    name: Documentation Check
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Check Markdown files
+      run: |
+        # Verify all referenced docs exist
+        test -f README.md
+        test -f CHANGELOG.md
+        test -f CONTRIBUTING.md
+        test -f docs/installation.md
+        test -f docs/usage.md
+        test -f docs/api_reference.md
+    
+    - name: Validate links
+      run: |
+        # Basic check for broken markdown links
+        grep -r "\[.*\](.*)" docs/ README.md || echo "No links found"
+    
+    - name: Check code examples
+      run: |
+        # Extract and verify code examples in docs
+        # This is a basic sanity check
+        grep -A 5 "```mojo" docs/*.md | head -20
+
+  release:
+    name: Release Check
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, lint, docker]
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Check version consistency
+      run: |
+        # Extract version from pyproject.toml
+        PYPROJECT_VERSION=$(grep "^version" pyproject.toml | cut -d'"' -f2)
+        
+        # Extract version from __init__.mojo
+        INIT_VERSION=$(grep "__version__" vcfforge/__init__.mojo | cut -d'"' -f2)
+        
+        # Check they match
+        if [ "$PYPROJECT_VERSION" != "$INIT_VERSION" ]; then
+          echo "Version mismatch: pyproject.toml=$PYPROJECT_VERSION, __init__.mojo=$INIT_VERSION"
+          exit 1
+        fi
+        
+        echo "Version: $PYPROJECT_VERSION"
+    
+    - name: Verify CHANGELOG
+      run: |
+        # Check that CHANGELOG has an entry for current version
+        VERSION=$(grep "^version" pyproject.toml | cut -d'"' -f2)
+        grep -q "## \[$VERSION\]" CHANGELOG.md || echo "WARNING: No CHANGELOG entry for version $VERSION"

@@ -1,0 +1,50 @@
+# VCFForge 配置文件示例
+# 复制此文件为 config.yaml 并根据需要修改
+
+# 通用设置
+general:
+  verbose: false
+  threads: 1
+  max_memory_mb: 2048
+  temp_dir: "/tmp/vcfforge"
+
+# VCF解析设置
+parser:
+  strict_mode: true
+  skip_malformed: false
+  max_alleles: 10
+  buffer_size: 8192
+
+# 过滤器默认参数
+filters:
+  quality:
+    min_qual: 30.0
+    min_depth: 10
+    max_depth: 500
+    min_gq: 20
+    min_mq: 40
+  genotype:
+    max_missing_rate: 0.1
+    min_allele_balance: 0.25
+    max_allele_balance: 0.75
+    require_called: true
+  annotation:
+    min_af: 0.01
+    max_af: 1.0
+    min_maf: 0.05
+    impact_levels:
+      - "HIGH"
+      - "MODERATE"
+
+# 统计分析设置
+stats:
+  hwe_pvalue: 0.001
+  ti_tv_by_chrom: true
+  sample_stats: true
+
+# 输出设置
+output:
+  format: "vcf"
+  compressed: false
+  include_header: true
+  include_filtered: false

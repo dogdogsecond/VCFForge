@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: VCFForge Discussion
+    url: https://github.com/dogdogsecond/VCFForge/discussions
+    about: Ask questions about Mojo, VCF format, or how the code works
+  - name: Mojo Official Docs
+    url: https://docs.modular.com/mojo/
+    about: Official Mojo language documentation
+  - name: bcftools (production VCF tool)
+    url: https://samtools.github.io/bcftools/
+    about: For production VCF work, use bcftools instead

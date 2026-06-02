@@ -1,0 +1,49 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Mojo build artifacts
+*.mojo-binary
+bin/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Data output
+output/
+results/
+*.vcf.gz
+*.vcf.gz.tbi
+
+# Audit & temp files
+AUDIT_FIX_COMPLETE/
+AUDIT_FIX_SUMMARY.md
+VCFForge_*.md
+
+# Logs
+*.log

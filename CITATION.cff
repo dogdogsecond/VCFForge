@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use VCFForge for learning or teaching purposes, please cite it."
+title: "VCFForge: Learning Mojo by Building a VCF Toolkit"
+authors:
+  - name: "VCFForge Contributors"
+date-released: 2026-06-03
+version: "0.2.0"
+repository-code: "https://github.com/dogdogsecond/VCFForge"
+license: "MIT"
+keywords:
+  - "mojo"
+  - "bioinformatics"
+  - "vcf"
+  - "teaching"
+  - "learning"
+  - "tutorial"

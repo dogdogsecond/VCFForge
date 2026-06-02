@@ -1,0 +1,38 @@
+[project]
+name = "vcfforge"
+version = "0.2.0"
+description = "Learning Mojo by Building a VCF Toolkit — A teaching project for bioinformatics CLI in Mojo"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "VCFForge Contributors"},
+]
+keywords = [
+    "bioinformatics",
+    "genomics",
+    "vcf",
+    "variant-calling",
+    "variant-filtering",
+    "mojo",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Other",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://github.com/vcfforge/vcfforge"
+Repository = "https://github.com/vcfforge/vcfforge"
+Documentation = "https://github.com/vcfforge/vcfforge/tree/main/docs"
+"Bug Tracker" = "https://github.com/vcfforge/vcfforge/issues"
+Changelog = "https://github.com/vcfforge/vcfforge/blob/main/CHANGELOG.md"
+
+# Mojo project - use `mojo run vcfforge/cli/main.mojo` to execute
+# or `mojo build vcfforge/cli/main.mojo -o vcfforge` to compile
+
+[tool.mojo]
+mojo-version = ">=24.1"
